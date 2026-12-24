@@ -114,17 +114,20 @@ class DeleteFiles(Action):
         if self.recursive.get():
             command += " /s"
 
-        if self.read_only.get():
-            if self.not_flag.get():
-                command += " /-r"
-            else:
-                command += " /r"
+        if self.not_flag.get():
+            # Only delete files that do NOT have the selected attributes
+            excluded = ""
+            if self.read_only.get():
+                excluded += "-r"
+            if self.hidden.get():
+                excluded += "-h"
+            if excluded:
+                command += f" /a:{excluded}"
+        else:
+            if self.read_only.get():
+                command += " /f"  # Force deletion of read-only files
+            if self.hidden.get():
+                command += " /a"  # Match files with any attribute, including hidden ones
 
-        if self.hidden.get():
-            if self.not_flag.get():
-                command += " /-h"
-            else:
-                command += " /h"
-
-        command += f" {self.destination_path.get()}"
+        command += f" {self.windows_path(self.destination_path.get())}"
         return command

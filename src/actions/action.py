@@ -95,6 +95,20 @@ class Action:
         """
         raise NotImplementedError("Subclasses must implement get_command_string method")
 
+    @staticmethod
+    def windows_path(path):
+        """
+        Returns the path quoted and with backslashes, ready to be used in a batch command.
+        """
+        return '"' + path.replace('/', '\\') + '"'
+
+    @staticmethod
+    def split_paths(value):
+        """
+        Splits the value of a path field into single paths. `|` cannot appear in a Windows file name.
+        """
+        return [path for path in value.split('|') if path]
+
     def explanatory_tooltip(self, text):
         """
         Displays an explanatory tooltip with a question mark icon.

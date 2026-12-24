@@ -10,7 +10,6 @@ class CopyFiles(Action):
         self.source_path = tk.StringVar()
         self.destination_path = tk.StringVar()
         self.suppress_overwrite = tk.BooleanVar()
-        self.copy_attributes = tk.BooleanVar()
         self.checkbox_frame = None
         self.name = "Copy Files"
         self.source_button = None
@@ -36,14 +35,13 @@ class CopyFiles(Action):
         folder_button = ttk.Button(parent_frame, style="frame.TButton", text="Select Folder", command=self.select_destination)
         folder_button.pack(side=tk.LEFT, padx=(0, 5))
 
-        self.add_flag_options("Suppress Overwrite", self.suppress_overwrite)
-        self.add_flag_options("Copy Attributes", self.copy_attributes)
+        self.add_flag_options("Overwrite Without Asking", self.suppress_overwrite)
 
         self.create_tooltip()
 
     def select_source(self):
         file_path = filedialog.askopenfilenames()
-        self.source_path.set(file_path)
+        self.source_path.set("|".join(file_path))
 
     def select_destination(self):
         folder_path = filedialog.askdirectory()
@@ -58,25 +56,17 @@ class CopyFiles(Action):
 
     def check_for_warnings(self):
         if self.suppress_overwrite.get():
-            message = "Selecting 'Suppress Overwrite' will automatically replace existing files in the " \
+            message = "Selecting 'Overwrite Without Asking' will automatically replace existing files in the " \
                       "destination folder. Ensure you intended to overwrite these files before proceeding. "
             return self.warn(message)
         return True
 
     def get_command_string(self):
-        command = "copy"
+        command = "copy /Y" if self.suppress_overwrite.get() else "copy /-Y"
+        destination = self.windows_path(self.destination_path.get())
 
-        if self.suppress_overwrite.get():
-            command += " /Y"
-        else:
-            command += " /-Y"
-
-        if self.copy_attributes.get():
-            command += " /K"  # Copy attributes, reset read-only attributes
-
-        command += f' "{self.source_path.get()}" "{self.destination_path.get()}"'
-
-        return command
+        return [f"{command} {self.windows_path(source)} {destination}"
+                for source in self.split_paths(self.source_path.get())]
 
     def create_tooltip(self):
         tooltip = """
@@ -89,11 +79,10 @@ class CopyFiles(Action):
         
         Options:
         
-            - Suppress Overwrite: Prevents overwriting existing files with the same name.
-            - Copy Attributes: Copies additional file information like permissions and timestamps.
+            - Overwrite Without Asking: Replaces existing files with the same name without prompting.
         
         Warning!
         
-            - Overwriting existing files without suppression can lead to data loss. Use this option cautiously.
+            - Overwriting existing files without a prompt can lead to data loss. Use this option cautiously.
         """
         self.explanatory_tooltip(tooltip)

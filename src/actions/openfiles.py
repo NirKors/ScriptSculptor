@@ -48,7 +48,7 @@ class OpenFiles(Action):
 
         files = [file[1:-1] for file in files]
 
-        return [f"start \"\" \"{file}\"" for file in files]
+        return [f"start \"\" {self.windows_path(file)}" for file in files]
 
     def create_tooltip(self):
         tooltip = """

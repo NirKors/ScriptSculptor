@@ -66,6 +66,10 @@ class Ping(Action):
         return True
 
     def check_for_errors(self):
+        host = self.host.get().strip()
+        if not host or any(char in host for char in ' &|<>^"'):
+            return "Please enter a valid host name or IP address."
+
         if not self.continuous_flag.get():
             try:
                 if self.echo_count.get() <= 0:
@@ -81,5 +85,5 @@ class Ping(Action):
     def get_command_string(self):
         command = "ping "
         command += "/t " if self.continuous_flag.get() else f"/n {self.echo_count.get()} "
-        command += f"/l {self.data_size.get()}"
+        command += f"/l {self.data_size.get()} {self.host.get().strip()}"
         return command

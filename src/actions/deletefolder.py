@@ -99,5 +99,5 @@ class DeleteFolder(Action):
         if self.quiet_mode.get():
             command += " /q"
 
-        command += f" {self.destination_path.get()}"
+        command += f" {self.windows_path(self.destination_path.get())}"
         return command
