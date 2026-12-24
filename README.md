@@ -74,3 +74,7 @@ python -m unittest discover tests
 ## Feedback
 
 Bug reports and feature requests are welcome in the [issues](https://github.com/NirKors/ScriptSculptor/issues).
+
+## License
+
+Released under the [MIT License](LICENSE).
