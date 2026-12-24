@@ -75,6 +75,20 @@ class TestUIEngine(unittest.TestCase):
             self.ui_engine._create_script()
         save.assert_called_once_with(["systeminfo", "shutdown /a", "pause"])
 
+    def test_clear_all_asks_first(self):
+        self.new_frame()
+        self.ui_engine._select_frame(self.new_frame())
+
+        self.messagebox.askokcancel.return_value = False
+        self.ui_engine.clear_all()
+        self.assertEqual(len(self.ui_engine.frame_order), 2)
+
+        self.messagebox.askokcancel.return_value = True
+        self.ui_engine.clear_all()
+        self.assertEqual(self.ui_engine.frame_order, [])
+        self.assertIsNone(self.ui_engine.selected_frame)
+        self.assertEqual(self.ui_engine.preview_lines(), [])
+
     def test_select_frame(self):
         first, second = self.new_frame(), self.new_frame()
         self.ui_engine._select_frame(first)

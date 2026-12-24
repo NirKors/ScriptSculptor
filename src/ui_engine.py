@@ -104,6 +104,10 @@ class UIEngine:
         """
         self.create_tooltip(tooltip, deleteFrameButton, delay=tooltip_delay)
 
+        clear_button = ttk.Button(top_buttons_frame, text="Clear All", command=self.clear_all)
+        clear_button.pack(side=tk.LEFT, padx=5)
+        self.create_tooltip("Delete all actions.", clear_button, delay=tooltip_delay)
+
         template_button = ttk.Menubutton(top_buttons_frame, text="Templates")
         menu = tk.Menu(template_button, tearoff=False)
         for name in TEMPLATES:
@@ -246,6 +250,19 @@ class UIEngine:
             self.selected_frame = None
         return
 
+    def clear_all(self):
+        """
+        Removes every action, after asking the user.
+        """
+        if self.frame_order and messagebox.askokcancel("Clear All", "Delete all actions?"):
+            self._remove_all_frames()
+
+    def _remove_all_frames(self):
+        for frame in self.frame_order:
+            frame.destroy()
+        self.frame_order.clear()
+        self.selected_frame = None
+
     def add_template(self, name):
         """
         Appends the actions of a template to the script, with their fields filled in.
@@ -284,10 +301,7 @@ class UIEngine:
         if self.frame_order and not messagebox.askokcancel("Open Project", "Replace the current actions?"):
             return
 
-        for frame in self.frame_order:
-            frame.destroy()
-        self.frame_order.clear()
-        self.selected_frame = None
+        self._remove_all_frames()
         for action_name, values in actions:
             self._add_filled_frame(action_name, values)
 
