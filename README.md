@@ -4,6 +4,19 @@ A desktop app for building Windows batch scripts without writing the commands by
 
 This is a solo project, written in Python with Tkinter. It is for Windows only.
 
+![ScriptSculptor building a folder backup and a network check](docs/screenshot.png)
+
+*Screenshot taken on Linux. The fonts and window frame differ on Windows.*
+
+## Example
+
+The "Back Up a Folder" template, with `C:/Users/me/Photos` as the source and `C:/Backups/Photos` as the destination, produces:
+
+```bat
+mkdir "C:\Backups\Photos"
+xcopy /I /-Y /K /S "C:\Users\me\Photos" "C:\Backups\Photos"
+```
+
 ## Actions
 
 | Action | Generated command |
@@ -22,7 +35,22 @@ The app checks for missing or invalid fields, and asks for confirmation before a
 
 **Templates** add ready-made steps: back up a folder, clean temporary files, or check the network.
 
+**Projects** can be saved and reopened later, so a script can be changed without starting over.
+
 **Safe mode** produces a script that only prints its commands, so you can check what it would do before running it for real.
+
+## Design choices
+
+- **One class per action.** Each action builds its own fields, checks them and writes its own command.
+- **Warnings before risk.** Forced shutdowns, overwrites and recursive or quiet deletes ask for confirmation.
+- **Safe mode.** A script can be rehearsed before it is allowed to change anything.
+- **Quoted paths.** Paths with spaces reach the command in one piece.
+
+## Limitations
+
+- Windows only.
+- Safe mode shows the commands, not the files they would affect.
+- There are no conditions or loops, and existing `.bat` files cannot be imported.
 
 ## Running it
 
