@@ -1,87 +1,85 @@
-from unittest import TestCase
-
 import os
-import textwrap
+import sys
 import tkinter as tk
-import tkinter.ttk as ttk
-from configparser import ConfigParser
-from tkinter import messagebox, font
+import unittest
+from unittest import mock
 
-import sv_ttk
-from tktooltip import ToolTip
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT_DIR, "src"))
 
-from src.processing import Processing
-import src.action_handler
-from ui_engine import UIEngine
+from ui_engine import UIEngine  # noqa: E402
 
 
-class TestUIEngine(TestCase):
+class TestUIEngine(unittest.TestCase):
 
     def setUp(self):
-        # Create a Tkinter root window for testing
         self.root = tk.Tk()
-        script_path = os.path.dirname(__file__)
-        script_dir, _ = os.path.split(script_path)
-        self.config_dir = os.path.join(script_dir, "config")
-        self.ui_engine = UIEngine(self.root, self.config_dir)
+        self.root.withdraw()
+        self.ui_engine = UIEngine(self.root, os.path.join(ROOT_DIR, "config"))
+
+        # No real dialogs during tests
+        patcher = mock.patch("ui_engine.messagebox")
+        self.messagebox = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         self.root.destroy()
 
-    def test_delete_frame(self):
-        # Setup: Create a UIEngine instance with mock data
-        ui_engine = self.ui_engine
-
-        # Create some mock action frames
-        ui_engine._create_new_frame()
-        ui_engine._create_new_frame()
-        frame1, frame2 = ui_engine.frame_order[0], ui_engine.frame_order[1]
-
-        # Test deleting a frame that exists
-        ui_engine._select_frame(frame1)
-        ui_engine.delete_frame()
-        # Assert that frame1 is removed from UIEngine
-        self.assertNotIn(frame1, ui_engine.frame_order)
-        # Assert that frame2 still exists
-        self.assertIn(frame2, ui_engine.frame_order)
-
-        # Test deleting a frame that doesn't exist (nothing selected)
-        ui_engine.delete_frame()
-        self.assertIn(frame2, ui_engine.frame_order)
-
+    def new_frame(self, action=None):
+        self.ui_engine._create_new_frame()
+        frame = self.ui_engine.frame_order[-1]
+        if action:
+            self.ui_engine._handle_action_selection(action, frame)
+        return frame
 
     def test_create_new_frame(self):
-        # Test that a new frame is created and added to the UI
-        initial_frame_count = len(self.ui_engine.scriptFrame.winfo_children())
-        self.ui_engine._create_new_frame()
-        final_frame_count = len(self.ui_engine.scriptFrame.winfo_children())
-        self.assertEqual(final_frame_count, initial_frame_count + 1)
+        frame = self.new_frame()
+        self.assertEqual(self.ui_engine.scriptFrame.winfo_children(), [frame])
+        self.assertEqual(frame.action.name, self.ui_engine.dropdown_options[0])
 
-        new_frame = self.ui_engine.scriptFrame.winfo_children()[-1]
-        label = new_frame.children['label']
-        self.assertIsInstance(label, ttk.Label)
-        self.assertEqual(label['text'], "Action:")
-        option_menu = new_frame.children['option_menu']
-        self.assertIsInstance(option_menu, ttk.OptionMenu)
+    def test_delete_frame_removes_only_the_selected_one(self):
+        first, second = self.new_frame(), self.new_frame()
+        self.ui_engine._select_frame(first)
+        self.ui_engine.delete_frame()
+        self.assertEqual(self.ui_engine.frame_order, [second])
 
-        # Test that the navigation buttons are added to the new frame
-        nav_button_frame = new_frame.children['nav_button_frame']
-        self.assertIsInstance(nav_button_frame, ttk.Frame)
+        self.ui_engine.delete_frame()  # nothing is selected now
+        self.assertEqual(self.ui_engine.frame_order, [second])
 
-        # Test that the event binding is correctly set up to select the frame when clicked
-        self.assertEqual(new_frame, self.ui_engine.selected_frame)
+    def test_handle_action_selection_replaces_the_action(self):
+        frame = self.new_frame("Ping")
+        self.assertEqual(frame.action.name, "Ping")
 
-        # Test that the frame is added to the frame_order list
-        self.assertIn(new_frame, self.ui_engine.frame_order)
+        self.ui_engine._handle_action_selection("Delete Folder", frame)
+        self.assertEqual(frame.action.name, "Delete Folder")
 
-    def test_handle_action_selection(self):
-        self.fail()
+    def test_check_for_errors_without_actions(self):
+        self.assertFalse(self.ui_engine.check_for_errors(create_call=True))
+        self.messagebox.showwarning.assert_called_once()
 
-    def test_check_for_errors(self):
-        self.fail()
+    def test_check_for_errors_reports_the_invalid_action(self):
+        self.new_frame("Ping")  # no host
+        self.assertFalse(self.ui_engine.check_for_errors(create_call=True))
+        self.assertIn("Ping", self.messagebox.showerror.call_args[0][1])
 
-    def test_create_script(self):
-        self.fail()
+    def test_create_script_follows_frame_order(self):
+        self.new_frame("Cancel Shutdown")
+        second = self.new_frame("System Information")
+        self.ui_engine._move_frame_up(second)
+
+        with mock.patch.object(self.ui_engine.processing, "save_script", return_value="script.bat") as save:
+            self.ui_engine._create_script()
+        save.assert_called_once_with(["systeminfo", "shutdown /a"])
 
     def test_select_frame(self):
-        self.fail()
+        first, second = self.new_frame(), self.new_frame()
+        self.ui_engine._select_frame(first)
+        self.ui_engine._select_frame(second)
+
+        self.assertEqual(self.ui_engine.selected_frame, second)
+        self.assertEqual(str(first.cget("style")), "script_frame.TFrame")
+        self.assertEqual(str(second.cget("style")), "selected_frame_highlight.TFrame")
+
+
+if __name__ == "__main__":
+    unittest.main()

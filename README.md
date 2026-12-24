@@ -1,20 +1,44 @@
 # ScriptSculptor
 
-ScriptSculptor is a powerful and intuitive tool designed to simplify the automation and management of batch scripts. Developed as a solo project, it envisions evolving into a comprehensive solution for users seeking seamless script creation through a user-friendly graphical interface.
+A desktop app for building Windows batch scripts without writing the commands by hand. Add actions, fill in their fields, put them in order, then save the result as `script.bat` or copy it to the clipboard.
 
-Currently under development.
+This is a solo project, written in Python with Tkinter. It is for Windows only.
 
-## Features
+## Actions
 
-- **Script Automation:** Effortlessly create and manage complex batch scripts with a visually guided interface.
-- **Intuitive User Interface:** Continuously refined for a smooth and user-friendly experience.
+| Action | Generated command |
+|---|---|
+| Copy Files | `copy` |
+| Copy Folder | `xcopy` |
+| Create Folder | `mkdir` |
+| Delete Files | `del` |
+| Delete Folder | `rmdir` |
+| Open Files / Open Folder | `start` |
+| Ping | `ping` |
+| Shutdown / Cancel Shutdown | `shutdown` |
+| System Information | `systeminfo` |
 
-## Issues and Feedback
+The app checks for missing or invalid fields, and asks for confirmation before adding risky options such as a forced shutdown or a recursive delete.
 
-If you encounter any issues or have feedback, I welcome you to [create a new issue](https://github.com/NirKors/ScriptSculptor/issues). Your input is valuable in enhancing the tool's functionality and user experience.
+## Running it
 
-## Acknowledgments
+Requires Python 3.9 or later.
 
-Special thanks to the open-source community for their contributions and inspiration. I also express gratitude to [tkinter](https://docs.python.org/3/library/tkinter.html) for providing a powerful GUI toolkit.
+```
+git clone https://github.com/NirKors/ScriptSculptor
+cd ScriptSculptor
+pip install -r requirements.txt
+python src/main.py
+```
 
-Feel free to reach out for bug reports, or feature requests.
+`script.bat` is saved in the folder you run the app from. Read a generated script before running it, as deleted files cannot be recovered.
+
+## Tests
+
+```
+python -m unittest discover tests
+```
+
+## Feedback
+
+Bug reports and feature requests are welcome in the [issues](https://github.com/NirKors/ScriptSculptor/issues).

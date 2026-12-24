@@ -1,0 +1,4 @@
+sv-ttk==2.6.1
+tkinter-tooltip==3.1.2
+xerox==0.4.1
+pywin32; sys_platform == "win32"
