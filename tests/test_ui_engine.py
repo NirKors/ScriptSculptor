@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import tkinter as tk
 import unittest
 from unittest import mock
@@ -137,6 +138,36 @@ class TestUIEngine(unittest.TestCase):
         canvas.yview_moveto(0)
         self.ui_engine.scriptFrame.winfo_children()[0].event_generate("<Button-5>")
         self.assertGreater(canvas.yview()[0], 0)
+
+    def test_saved_project_reopens_with_the_same_script(self):
+        for name in self.ui_engine.dropdown_options:
+            self.new_frame(name)
+        self.ui_engine.add_template("Back Up a Folder")
+        frame = self.new_frame("Delete Folder")
+        frame.action.destination_path.set("C:/x")
+        frame.action.recursive.set(True)
+        frame.action.quiet_mode.set(True)
+        expected = self.ui_engine.preview_lines()
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch("ui_engine.filedialog") as dialog:
+            path = os.path.join(folder, "project.json")
+            dialog.asksaveasfilename.return_value = dialog.askopenfilename.return_value = path
+            self.ui_engine.save_project()
+            self.ui_engine.open_project()
+
+        self.assertEqual(self.ui_engine.preview_lines(), expected)
+
+    def test_opening_a_wrong_file_keeps_the_current_actions(self):
+        frame = self.new_frame()
+        with tempfile.TemporaryDirectory() as folder, mock.patch("ui_engine.filedialog") as dialog:
+            path = os.path.join(folder, "other.json")
+            with open(path, "w") as file:
+                file.write('{"a": 1}')
+            dialog.askopenfilename.return_value = path
+            self.ui_engine.open_project()
+
+        self.messagebox.showerror.assert_called_once()
+        self.assertEqual(self.ui_engine.frame_order, [frame])
 
 
 if __name__ == "__main__":

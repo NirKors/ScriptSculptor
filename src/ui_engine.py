@@ -4,12 +4,13 @@ import textwrap
 import tkinter as tk
 import tkinter.ttk as ttk
 from configparser import ConfigParser
-from tkinter import messagebox, font
+from tkinter import filedialog, messagebox, font
 
 import sv_ttk
 from tktooltip import ToolTip
 
 import action_handler
+import project
 from processing import Processing
 from templates import TEMPLATES
 
@@ -109,6 +110,9 @@ class UIEngine:
             menu.add_command(label=name, command=lambda template=name: self.add_template(template))
         template_button["menu"] = menu
         template_button.pack(side=tk.LEFT, padx=5)
+
+        for text, command in (("Open Project", self.open_project), ("Save Project", self.save_project)):
+            ttk.Button(top_buttons_frame, text=text, command=command).pack(side=tk.LEFT, padx=5)
 
         top_buttons_frame.pack(anchor="nw", pady=5, padx=5)
 
@@ -245,9 +249,45 @@ class UIEngine:
         Appends the actions of a template to the script, with their fields filled in.
         """
         for action_name, values in TEMPLATES[name]:
-            self._create_new_frame(action_name)
-            for field, value in values.items():
-                getattr(self.frame_order[-1].action, field).set(value)
+            self._add_filled_frame(action_name, values)
+
+    def _add_filled_frame(self, action_name, values):
+        self._create_new_frame(action_name)
+        action = self.frame_order[-1].action
+        fields = project.fields_of(action)
+        for field, value in values.items():
+            if field in fields:
+                fields[field].set(value)
+        if hasattr(action, "s_checkbox_changed"):  # enables Quiet Mode when Recursive is set
+            action.s_checkbox_changed()
+
+    def save_project(self):
+        path = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("Project", "*.json")])
+        if not path:
+            return
+        try:
+            project.save(path, [frame.action for frame in self.frame_order])
+        except OSError as e:
+            messagebox.showerror("Save Project", str(e))
+
+    def open_project(self):
+        path = filedialog.askopenfilename(filetypes=[("Project", "*.json")])
+        if not path:
+            return
+        try:
+            actions = project.load(path, self.dropdown_options)
+        except (OSError, ValueError) as e:
+            messagebox.showerror("Open Project", str(e))
+            return
+        if self.frame_order and not messagebox.askokcancel("Open Project", "Replace the current actions?"):
+            return
+
+        for frame in self.frame_order:
+            frame.destroy()
+        self.frame_order.clear()
+        self.selected_frame = None
+        for action_name, values in actions:
+            self._add_filled_frame(action_name, values)
 
     def _create_new_frame(self, action_name=None):
         """
