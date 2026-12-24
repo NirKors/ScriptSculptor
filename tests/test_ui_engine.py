@@ -24,6 +24,8 @@ class TestUIEngine(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def tearDown(self):
+        for job in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+            self.root.after_cancel(job)  # the preview's refresh timer
         self.root.destroy()
 
     def new_frame(self, action=None):
@@ -122,6 +124,19 @@ class TestUIEngine(unittest.TestCase):
         menu = self.new_frame().nametowidget(self.new_frame().winfo_children()[1]["menu"])
         labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1)]
         self.assertEqual(labels, self.ui_engine.dropdown_options)
+
+    def test_long_action_list_can_be_scrolled(self):
+        self.root.deiconify()
+        for _ in range(12):
+            self.new_frame()
+        self.root.update()
+        canvas = self.ui_engine.canvas
+        self.assertGreater(self.ui_engine.scriptFrame.winfo_height(), canvas.winfo_height())
+        self.assertAlmostEqual(canvas.yview()[1], 1.0)  # the newest action is in view
+
+        canvas.yview_moveto(0)
+        self.ui_engine.scriptFrame.winfo_children()[0].event_generate("<Button-5>")
+        self.assertGreater(canvas.yview()[0], 0)
 
 
 if __name__ == "__main__":

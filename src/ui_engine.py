@@ -117,10 +117,39 @@ class UIEngine:
         Creates and configures the frame where the script content is displayed.
         """
 
-        scriptFrame = ttk.Frame(self.master, borderwidth=0, name="script_frame")
-        scriptFrame.pack(expand=True, fill="both")
+        container = ttk.Frame(self.master, name="script_container")
+        container.pack(expand=True, fill="both", padx=5)
+
+        # A ttk.Frame cannot scroll by itself, so it is placed inside a canvas that can
+        background = ttk.Style().lookup(".", "background") or "#1c1c1c"
+        self.canvas = tk.Canvas(container, highlightthickness=0, height=1, background=background)
+        scrollbar = ttk.Scrollbar(container, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side=tk.RIGHT, fill="y")
+        self.canvas.pack(side=tk.LEFT, expand=True, fill="both")
+
+        scriptFrame = ttk.Frame(self.canvas, name="script_frame")
+        window = self.canvas.create_window(0, 0, window=scriptFrame, anchor="nw")
+        scriptFrame.bind("<Configure>",
+                         lambda event: self.canvas.configure(scrollregion=(0, 0, event.width, event.height)))
+        self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(window, width=event.width))
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.master.bind_all(sequence, self._on_mouse_wheel)
 
         self.scriptFrame = scriptFrame
+
+    def _on_mouse_wheel(self, event):
+        # Scroll only when the pointer is over the action list and the list is taller than the window
+        if not str(event.widget).startswith(str(self.canvas)):
+            return
+        if self.scriptFrame.winfo_height() <= self.canvas.winfo_height():
+            return
+        up = event.num == 4 or event.delta > 0
+        self.canvas.yview_scroll(-1 if up else 1, "units")
+
+    def _scroll_to_end(self):
+        self.master.update_idletasks()
+        self.canvas.yview_moveto(1)
 
     def _create_create_script_buttons_frame(self):
         """
@@ -158,6 +187,11 @@ class UIEngine:
         ttk.Label(preview_frame, text="Script preview").pack(anchor="nw")
         self.preview = tk.Text(preview_frame, height=7, wrap="none", font=("Consolas", 11), state="disabled",
                                bg="#2b2b2b", fg="#fafafa", relief="flat")
+        vertical = ttk.Scrollbar(preview_frame, orient="vertical", command=self.preview.yview)
+        horizontal = ttk.Scrollbar(preview_frame, orient="horizontal", command=self.preview.xview)
+        self.preview.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        horizontal.pack(side=tk.BOTTOM, fill="x")
+        vertical.pack(side=tk.RIGHT, fill="y")
         self.preview.pack(fill="x")
         preview_frame.pack(side=tk.BOTTOM, fill="x", padx=5)
 
@@ -188,10 +222,13 @@ class UIEngine:
     def _refresh_preview(self):
         text = "\n".join(self.preview_lines())
         if text != self.preview.get("1.0", "end-1c"):
+            position = self.preview.xview()[0], self.preview.yview()[0]
             self.preview.configure(state="normal")
             self.preview.delete("1.0", "end")
             self.preview.insert("1.0", text)
             self.preview.configure(state="disabled")
+            self.preview.xview_moveto(position[0])  # keep what the user scrolled to in view
+            self.preview.yview_moveto(position[1])
         # Polling keeps every field of every action covered without wiring each one up
         self.master.after(300, self._refresh_preview)
 
@@ -252,6 +289,7 @@ class UIEngine:
         newFrame.pack(pady=5, padx=5, fill="x", anchor='n')
         self._handle_action_selection(action_name, newFrame)
         self.frame_order.append(newFrame)
+        self._scroll_to_end()
 
     def _add_nav_buttons(self, master_frame):
         """
