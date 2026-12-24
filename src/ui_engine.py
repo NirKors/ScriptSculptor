@@ -216,6 +216,8 @@ class UIEngine:
                 lines.append(f"REM {action.name}: invalid value")
         if self.safe_mode.get() and lines:
             lines.insert(0, "@echo off")
+        if lines:
+            lines.append("pause")  # keeps the window open so the output can be read
         return lines
 
     @staticmethod
@@ -433,6 +435,7 @@ class UIEngine:
                     commands.extend(self._commands_of(action))
                 if self.safe_mode.get():
                     commands = self.processing.dry_run(commands)
+                commands.append("pause")
                 if not copy:
                     script_path = self.processing.save_script(commands)
                     messagebox.showinfo("Create Script", f"Script successfully created at '{script_path}'")

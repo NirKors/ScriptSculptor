@@ -15,7 +15,10 @@ The "Back Up a Folder" template, with `C:/Users/me/Photos` as the source and `C:
 ```bat
 mkdir "C:\Backups\Photos"
 xcopy /I /-Y /K /S "C:\Users\me\Photos" "C:\Backups\Photos"
+pause
 ```
+
+Every script ends with `pause`, so the window stays open until you press a key and you can read the output.
 
 ## Actions
 

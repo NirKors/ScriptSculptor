@@ -73,7 +73,7 @@ class TestUIEngine(unittest.TestCase):
 
         with mock.patch.object(self.ui_engine.processing, "save_script", return_value="script.bat") as save:
             self.ui_engine._create_script()
-        save.assert_called_once_with(["systeminfo", "shutdown /a"])
+        save.assert_called_once_with(["systeminfo", "shutdown /a", "pause"])
 
     def test_select_frame(self):
         first, second = self.new_frame(), self.new_frame()
@@ -99,7 +99,7 @@ class TestUIEngine(unittest.TestCase):
         frame.action.destination_path.set("C:/x")
         frame.action.recursive.set(True)
         self.ui_engine.safe_mode.set(True)
-        expected = ["@echo off", 'echo [DRY RUN] rmdir /s "C:\\x"']
+        expected = ["@echo off", 'echo [DRY RUN] rmdir /s "C:\\x"', "pause"]
         self.assertEqual(self.ui_engine.preview_lines(), expected)
 
         with mock.patch.object(self.ui_engine.processing, "save_script", return_value="script.bat") as save:
