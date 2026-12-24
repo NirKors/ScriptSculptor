@@ -30,7 +30,7 @@ class OpenFiles(Action):
 
     def select_source(self):
         file_path = filedialog.askopenfilenames()
-        self.source_path.set(file_path)
+        self.source_path.set("|".join(file_path))
 
     def check_for_errors(self):
         if not self.source_path.get():
@@ -42,11 +42,7 @@ class OpenFiles(Action):
         return True
 
     def get_command_string(self):
-        files = self.source_path.get()[1:-1].split(', ')
-        if len(files) == 1:
-            files[0] = files[0][:-1]
-
-        files = [file[1:-1] for file in files]
+        files = self.split_paths(self.source_path.get())
 
         return [f"start \"\" {self.windows_path(file)}" for file in files]
 

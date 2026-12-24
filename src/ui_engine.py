@@ -315,9 +315,8 @@ class UIEngine:
                     else:  # Assuming it's a list of strings
                         commands.extend(command_result)
                 if not copy:
-                    self.processing.save_script(commands)
-                    current_path = os.path.dirname(__file__)
-                    messagebox.showinfo("Create Script", f"Script successfully created in '{current_path}'")
+                    script_path = self.processing.save_script(commands)
+                    messagebox.showinfo("Create Script", f"Script successfully created at '{script_path}'")
                 else:
                     self.processing.copy_to_clipboard(commands)
                     copy_button.config(text="Copied!", state="disabled", width=22)

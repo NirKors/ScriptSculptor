@@ -64,11 +64,5 @@ class CreateFolder(Action):
         self.path_entry.insert(0, folder_path)
 
     def get_command_string(self):
-        path = self.folder_path.get()
-        flags = ""
-
-        if self.recursive.get():
-            flags += " /r"
-
-        # Construct and return the `mkdir` command string
-        return f"mkdir {flags} {self.windows_path(path)}"
+        # mkdir creates missing parent folders by default, so no switch is needed
+        return f"mkdir {self.windows_path(self.folder_path.get())}"

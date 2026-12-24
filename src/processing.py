@@ -1,3 +1,4 @@
+import os
 from configparser import ConfigParser
 
 import xerox
@@ -51,7 +52,7 @@ class Processing:
             commands (list): A list of strings representing the script commands.
 
         Returns:
-            None
+            str: The full path of the saved file.
 
         Raises:
             Exception: If there is an error writing the file.
@@ -59,6 +60,7 @@ class Processing:
 
         with open("script.bat", "w") as file:
             file.writelines(command + "\n" for command in commands)
+        return os.path.abspath("script.bat")
 
     @staticmethod
     def copy_to_clipboard(commands):
