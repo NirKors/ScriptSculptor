@@ -7,6 +7,7 @@ from unittest import mock
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT_DIR, "src"))
 
+from templates import TEMPLATES  # noqa: E402
 from ui_engine import UIEngine  # noqa: E402
 
 
@@ -106,6 +107,21 @@ class TestUIEngine(unittest.TestCase):
     def test_dry_run_escapes_what_would_still_execute(self):
         lines = self.ui_engine.processing.dry_run(['del "a" & del b "%TEMP%"'])
         self.assertEqual(lines[1], 'echo [DRY RUN] del "a" ^& del b "%%TEMP%%"')
+
+    def test_every_template_fills_in_its_actions(self):
+        for name, actions in TEMPLATES.items():
+            start = len(self.ui_engine.frame_order)
+            self.ui_engine.add_template(name)
+            frames = self.ui_engine.frame_order[start:]
+            self.assertEqual([frame.action.name for frame in frames], [action for action, _ in actions])
+            for frame, (_, values) in zip(frames, actions):
+                for field, value in values.items():
+                    self.assertEqual(getattr(frame.action, field).get(), value)
+
+    def test_every_action_stays_in_the_menu(self):
+        menu = self.new_frame().nametowidget(self.new_frame().winfo_children()[1]["menu"])
+        labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1)]
+        self.assertEqual(labels, self.ui_engine.dropdown_options)
 
 
 if __name__ == "__main__":

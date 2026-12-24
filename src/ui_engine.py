@@ -11,6 +11,7 @@ from tktooltip import ToolTip
 
 import action_handler
 from processing import Processing
+from templates import TEMPLATES
 
 
 class UIEngine:
@@ -131,6 +132,13 @@ class UIEngine:
         """
         self.create_tooltip(tooltip, deleteFrameButton, delay=tooltip_delay)
 
+        template_button = ttk.Menubutton(top_buttons_frame, text="Templates")
+        menu = tk.Menu(template_button, tearoff=False)
+        for name in TEMPLATES:
+            menu.add_command(label=name, command=lambda template=name: self.add_template(template))
+        template_button["menu"] = menu
+        template_button.pack(side=tk.LEFT, padx=5)
+
         top_buttons_frame.pack(anchor="nw", pady=5, padx=5)
 
     def _create_script_frame(self):
@@ -226,7 +234,16 @@ class UIEngine:
             self.selected_frame = None
         return
 
-    def _create_new_frame(self):
+    def add_template(self, name):
+        """
+        Appends the actions of a template to the script, with their fields filled in.
+        """
+        for action_name, values in TEMPLATES[name]:
+            self._create_new_frame(action_name)
+            for field, value in values.items():
+                getattr(self.frame_order[-1].action, field).set(value)
+
+    def _create_new_frame(self, action_name=None):
         """
         Creates a new frame within the script frame and populates it with UI elements.
 
@@ -252,8 +269,9 @@ class UIEngine:
         label.pack(side=tk.LEFT)
 
         selected_action = tk.StringVar(newFrame)
-        selected_action.set(self.dropdown_options[0])  # Set default option
-        action_dropdown = ttk.OptionMenu(newFrame, selected_action, *self.dropdown_options,
+        action_name = action_name or self.dropdown_options[0]
+        # The third argument is the initial choice; without it the first option is left out of the menu
+        action_dropdown = ttk.OptionMenu(newFrame, selected_action, action_name, *self.dropdown_options,
                                          command=lambda selected_action_value: self._handle_action_selection(
                                              selected_action_value, newFrame))
         action_dropdown.pack(side=tk.LEFT, padx=5)
@@ -264,7 +282,7 @@ class UIEngine:
 
         # Pack and handle action selection
         newFrame.pack(pady=5, padx=5, fill="x", anchor='n')
-        self._handle_action_selection(self.dropdown_options[0], newFrame)
+        self._handle_action_selection(action_name, newFrame)
         self.frame_order.append(newFrame)
 
     def _add_nav_buttons(self, master_frame):

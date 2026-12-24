@@ -20,6 +20,8 @@ This is a solo project, written in Python with Tkinter. It is for Windows only.
 
 The app checks for missing or invalid fields, and asks for confirmation before adding risky options such as a forced shutdown or a recursive delete.
 
+**Templates** add ready-made steps: back up a folder, clean temporary files, or check the network.
+
 **Safe mode** produces a script that only prints its commands, so you can check what it would do before running it for real.
 
 ## Running it
