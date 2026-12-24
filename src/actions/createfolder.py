@@ -64,5 +64,4 @@ class CreateFolder(Action):
         self.path_entry.insert(0, folder_path)
 
     def get_command_string(self):
-        # mkdir creates missing parent folders by default, so no switch is needed
         return f"mkdir {self.windows_path(self.folder_path.get())}"
