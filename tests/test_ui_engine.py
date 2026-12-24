@@ -80,6 +80,16 @@ class TestUIEngine(unittest.TestCase):
         self.assertEqual(str(first.cget("style")), "script_frame.TFrame")
         self.assertEqual(str(second.cget("style")), "selected_frame_highlight.TFrame")
 
+    def test_preview_shows_commands_and_unfinished_actions(self):
+        self.new_frame("Cancel Shutdown")
+        ping = self.new_frame("Ping")
+        self.assertEqual(self.ui_engine.preview_lines()[0], "shutdown /a")
+        self.assertTrue(self.ui_engine.preview_lines()[1].startswith("REM Ping:"))
+
+        ping.action.host.set("example.com")
+        self.ui_engine._refresh_preview()
+        self.assertIn("example.com", self.ui_engine.preview.get("1.0", "end"))
+
 
 if __name__ == "__main__":
     unittest.main()

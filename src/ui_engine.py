@@ -39,7 +39,7 @@ class UIEngine:
 
         # Calculate window dimensions and position
         window_width = 1200
-        window_height = 600
+        window_height = 700
         screen_width = master.winfo_screenwidth()
         screen_height = master.winfo_screenheight()
         x_coordinate = (screen_width - window_width) // 2
@@ -48,13 +48,16 @@ class UIEngine:
 
         # Create UI elements
         self._create_top_buttons_frame()
-        self._create_script_frame()
+        # Bottom widgets are packed first, so a long action list cannot push them out of the window
         self._create_create_script_buttons_frame()
+        self._create_preview_frame()
+        self._create_script_frame()
 
         # Initialize selected frame
         self.selected_frame = None
         sv_ttk.set_theme("dark")
         self._style()
+        self._refresh_preview()
 
     @staticmethod
     def create_tooltip(string, widget, **kwargs):
@@ -160,7 +163,49 @@ class UIEngine:
                                           command=lambda: self._create_script())
         create_script_button.pack(side=tk.LEFT, padx=5)
 
-        create_script_button_frame.pack(anchor="se")
+        create_script_button_frame.pack(side=tk.BOTTOM, anchor="se")
+
+    def _create_preview_frame(self):
+        """
+        Creates the read-only panel that shows the script as it is being built.
+        """
+        preview_frame = ttk.Frame(self.master, style="background.TFrame", name="preview_frame")
+        ttk.Label(preview_frame, text="Script preview").pack(anchor="nw")
+        self.preview = tk.Text(preview_frame, height=7, wrap="none", font=("Consolas", 11), state="disabled",
+                               bg="#111111", fg="#e0e0e0", relief="flat")
+        self.preview.pack(fill="x")
+        preview_frame.pack(side=tk.BOTTOM, fill="x", padx=5)
+
+    def preview_lines(self):
+        """
+        Returns the lines of the script. An action that is not filled in yet appears as a REM comment.
+        """
+        lines = []
+        for action in (frame.action for frame in self.frame_order):
+            try:
+                error = action.check_for_errors()
+                if error:
+                    lines.append(f"REM {action.name}: {error}")
+                else:
+                    lines.extend(self._commands_of(action))
+            except (tk.TclError, ValueError):  # e.g. a number field that is empty while being typed
+                lines.append(f"REM {action.name}: invalid value")
+        return lines
+
+    @staticmethod
+    def _commands_of(action):
+        result = action.get_command_string()
+        return [result] if isinstance(result, str) else result
+
+    def _refresh_preview(self):
+        text = "\n".join(self.preview_lines())
+        if text != self.preview.get("1.0", "end-1c"):
+            self.preview.configure(state="normal")
+            self.preview.delete("1.0", "end")
+            self.preview.insert("1.0", text)
+            self.preview.configure(state="disabled")
+        # Polling keeps every field of every action covered without wiring each one up
+        self.master.after(300, self._refresh_preview)
 
     def delete_frame(self):
 
@@ -309,11 +354,7 @@ class UIEngine:
                     if not action.check_for_warnings():
                         return
 
-                    command_result = action.get_command_string()
-                    if isinstance(command_result, str):
-                        commands.append(command_result)
-                    else:  # Assuming it's a list of strings
-                        commands.extend(command_result)
+                    commands.extend(self._commands_of(action))
                 if not copy:
                     script_path = self.processing.save_script(commands)
                     messagebox.showinfo("Create Script", f"Script successfully created at '{script_path}'")

@@ -1,6 +1,6 @@
 # ScriptSculptor
 
-A desktop app for building Windows batch scripts without writing the commands by hand. Add actions, fill in their fields, put them in order, then save the result as `script.bat` or copy it to the clipboard.
+A desktop app for building Windows batch scripts without writing the commands by hand. Add actions, fill in their fields, watch the script update in a live preview, put them in order, then save the result as `script.bat` or copy it to the clipboard.
 
 This is a solo project, written in Python with Tkinter. It is for Windows only.
 
