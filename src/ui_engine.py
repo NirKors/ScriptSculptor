@@ -25,20 +25,21 @@ class UIEngine:
         """
         self.master = master
         self.master.title("ScriptSculptor")
-        self.master.configure(bg="black")
 
         # Read configuration files
         config = ConfigParser()
         config.read(f'{config_path}\\configuration.ini')
         self.dropdown_options = config.get('options', 'dropdown_options').split(', ')
-        config.read(f'{config_path}\\settings.ini')
-        self.colors = config["colors"]
 
         # Setup processing and frame order
         self.processing = Processing(config_path)
         self.frame_order = []
 
         self.safe_mode = tk.BooleanVar(master)
+
+        # The theme has to be set before the widgets are created
+        sv_ttk.set_theme("dark")
+        self._style()
 
         # Calculate window dimensions and position
         window_width = 1200
@@ -58,8 +59,6 @@ class UIEngine:
 
         # Initialize selected frame
         self.selected_frame = None
-        sv_ttk.set_theme("dark")
-        self._style()
         self._refresh_preview()
 
     @staticmethod
@@ -72,40 +71,13 @@ class UIEngine:
 
     def _style(self):
         """
-        Configures the style of various UI elements in the application.
-
-        This function uses the `ttk.Style` class to customize the appearance of frames, buttons, labels, and other widgets.
-        It leverages a color dictionary (`self.colors`) to define consistent color schemes throughout the UI.
+        Adds the few styles the app needs on top of the Sun Valley dark theme.
         """
-        colors = self.colors
         style = ttk.Style()
-
-        style.theme_use("default")
-        style.configure("buttons_frame.TFrame", padding=6, background=colors["buttons_frame"])
-        style.configure("background.TFrame", padding=6, background=colors["background"])
-        style.configure("script_frame.TFrame", padding=6, background=colors["script_frame"])
-        style.configure("selected_frame_highlight.TFrame", padding=6, background=colors["selected_frame_highlight"])
-        style.configure("TLabel", background=colors["labels"])
-        style.configure("TRadiobutton", background=colors["radio_button"])
-        style.configure("QuestionMark.TLabel", background=colors["question_mark_bg"],
-                        foreground=colors["question_mark_fg"])
-        style.configure("TCheckbutton", background="white")
-
-        style.configure("TCombobox",
-                        foreground=colors["combobox_background"])
-        self.master.option_add("*TCombobox*Listbox*Background", colors["combobox_lb_bg"])
-        self.master.option_add('*TCombobox*Listbox*Foreground', colors["combobox_lb_fg"])
-
-        style.map("TButton",
-                  background=[("active", colors["TButton_bg_active"]), ("!active", colors["TButton_bg_inactive"])],
-                  foreground=[("active", colors["TButton_fg_active"]), ("!active", colors["TButton_fg_inactive"])])
-
-        style.configure("frame.TButton")
-        style.map("frame.TButton",
-                  background=[("active", colors["script_frame.TButton_bg_active"]),
-                              ("!active", colors["script_frame.TButton_bg_inactive"])],
-                  foreground=[("active", colors["script_frame.TButton_fg_active"]),
-                              ("!active", colors["script_frame.TButton_fg_inactive"])])
+        # Actions keep the theme's background, so that the widgets inside them blend in
+        style.configure("script_frame.TFrame", padding=4)
+        style.configure("selected_frame_highlight.TFrame", padding=4)
+        style.configure("Selected.TLabel", foreground="#57c8ff")
 
     def _create_top_buttons_frame(self):
         """
@@ -113,8 +85,7 @@ class UIEngine:
         """
         tooltip_delay = 0.7
 
-        top_buttons_frame = ttk.Frame(self.master, borderwidth=0, relief=self.processing.get_relief(),
-                                      style="background.TFrame", name="top_buttons_frame")
+        top_buttons_frame = ttk.Frame(self.master, borderwidth=0, name="top_buttons_frame")
 
         newFrameButton = ttk.Button(top_buttons_frame, text="New Action", command=self._create_new_frame)
         newFrameButton.pack(side=tk.LEFT, padx=5)
@@ -146,8 +117,7 @@ class UIEngine:
         Creates and configures the frame where the script content is displayed.
         """
 
-        scriptFrame = ttk.Frame(self.master, borderwidth=2, relief=self.processing.get_relief(),
-                                style="background.TFrame", name="script_frame")
+        scriptFrame = ttk.Frame(self.master, borderwidth=0, name="script_frame")
         scriptFrame.pack(expand=True, fill="both")
 
         self.scriptFrame = scriptFrame
@@ -157,8 +127,7 @@ class UIEngine:
         Creates and configures the frame containing buttons for checking errors and creating the script.
         """
 
-        create_script_button_frame = ttk.Frame(self.master, borderwidth=0, relief=self.processing.get_relief(),
-                                               style="background.TFrame", name="create_button_frame")
+        create_script_button_frame = ttk.Frame(self.master, borderwidth=0, name="create_button_frame")
 
         safe_mode_button = ttk.Checkbutton(create_script_button_frame, text="Safe Mode (dry run)",
                                            variable=self.safe_mode)
@@ -185,10 +154,10 @@ class UIEngine:
         """
         Creates the read-only panel that shows the script as it is being built.
         """
-        preview_frame = ttk.Frame(self.master, style="background.TFrame", name="preview_frame")
+        preview_frame = ttk.Frame(self.master, name="preview_frame")
         ttk.Label(preview_frame, text="Script preview").pack(anchor="nw")
         self.preview = tk.Text(preview_frame, height=7, wrap="none", font=("Consolas", 11), state="disabled",
-                               bg="#111111", fg="#e0e0e0", relief="flat")
+                               bg="#2b2b2b", fg="#fafafa", relief="flat")
         self.preview.pack(fill="x")
         preview_frame.pack(side=tk.BOTTOM, fill="x", padx=5)
 
@@ -262,8 +231,7 @@ class UIEngine:
 
         Additionally, it calls `self.handle_action_selection` with the default option and appends the newly created frame to the `self.frame_order` list.
         """
-        newFrame = ttk.Frame(self.scriptFrame, style="script_frame.TFrame", borderwidth=15,
-                             relief=self.processing.get_relief())
+        newFrame = ttk.Frame(self.scriptFrame, style="script_frame.TFrame", borderwidth=1, relief="solid")
 
         label = ttk.Label(newFrame, text="Action:")
         label.pack(side=tk.LEFT)
@@ -290,11 +258,11 @@ class UIEngine:
         Creates a frame containing up and down arrow buttons for navigation within the master frame.
         """
         # Arrow buttons using ttk.Button with the specified style
-        button_frame = ttk.Frame(master_frame, style="buttons_frame.TFrame", name="navigation_frame")
-        move_up_button = ttk.Button(button_frame, text="↑", style="buttons_frame.TButton",
+        button_frame = ttk.Frame(master_frame, name="navigation_frame")
+        move_up_button = ttk.Button(button_frame, text="↑",
                                     command=lambda frame=master_frame: self._move_frame_up(frame), width=1)
         move_up_button.pack(side=tk.TOP)
-        move_down_button = ttk.Button(button_frame, text="↓", style="buttons_frame.TButton",
+        move_down_button = ttk.Button(button_frame, text="↓",
                                       command=lambda frame=master_frame: self._move_frame_down(frame), width=1)
         move_down_button.pack(side=tk.TOP)
         button_frame.pack(side=tk.RIGHT)
@@ -408,10 +376,12 @@ class UIEngine:
             return
 
         if self.selected_frame:
-            self.selected_frame.configure(style="script_frame.TFrame")  # Reset the previously selected frame color
+            self.selected_frame.configure(style="script_frame.TFrame")  # Reset the previously selected frame
+            self.selected_frame.winfo_children()[0].configure(style="TLabel", text="Action:")
 
         self.selected_frame = frame
         frame.configure(style="selected_frame_highlight.TFrame")  # Highlight the selected frame
+        frame.winfo_children()[0].configure(style="Selected.TLabel", text="▶ Action:")
 
     def check_for_errors(self, create_call=False):
         """

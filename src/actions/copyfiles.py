@@ -20,19 +20,19 @@ class CopyFiles(Action):
         source_label = ttk.Label(parent_frame, text="Source Path:")
         source_label.pack(side=tk.LEFT, padx=(0, 5))
 
-        source_entry = ttk.Entry(parent_frame, textvariable=self.source_path)
+        source_entry = ttk.Entry(parent_frame, textvariable=self.source_path, width=6)
         source_entry.pack(side=tk.LEFT, padx=(0, 5), fill="x", expand=True)
 
-        self.source_button = ttk.Button(parent_frame, style="frame.TButton", text="Select File(s)", command=self.select_source)
+        self.source_button = ttk.Button(parent_frame,text="Select File(s)", command=self.select_source)
         self.source_button.pack(side=tk.LEFT, padx=(0, 5))
 
         destination_label = ttk.Label(parent_frame, text="Destination Path:")
         destination_label.pack(side=tk.LEFT, padx=(0, 5))
 
-        destination_entry = ttk.Entry(parent_frame, textvariable=self.destination_path)
+        destination_entry = ttk.Entry(parent_frame, textvariable=self.destination_path, width=6)
         destination_entry.pack(side=tk.LEFT, padx=(0, 5), fill="x", expand=True)
 
-        folder_button = ttk.Button(parent_frame, style="frame.TButton", text="Select Folder", command=self.select_destination)
+        folder_button = ttk.Button(parent_frame,text="Select Folder", command=self.select_destination)
         folder_button.pack(side=tk.LEFT, padx=(0, 5))
 
         self.add_flag_options("Overwrite Without Asking", self.suppress_overwrite)
