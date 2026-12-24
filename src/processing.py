@@ -44,6 +44,28 @@ class Processing:
                 errors.append(f"Action - {frame.action.name}\nError: {check}")
         return errors
 
+    @staticmethod
+    def dry_run(commands):
+        """
+        Turns a script into one that only prints its commands.
+
+        Characters that would still be executed after `echo` are escaped: those outside quotes, and `%`.
+        """
+        lines = ["@echo off"]
+        for command in commands:
+            escaped, quoted = "", False
+            for char in command:
+                if char == '"':
+                    quoted = not quoted
+                if char == "%":
+                    escaped += "%%"
+                elif char in "&|<>^" and not quoted:
+                    escaped += "^" + char
+                else:
+                    escaped += char
+            lines.append(f"echo [DRY RUN] {escaped}")
+        return lines
+
     def save_script(self, commands):
         """
         Saves a list of script commands to a file.

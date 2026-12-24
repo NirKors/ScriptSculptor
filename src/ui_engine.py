@@ -37,6 +37,8 @@ class UIEngine:
         self.processing = Processing(config_path)
         self.frame_order = []
 
+        self.safe_mode = tk.BooleanVar(master)
+
         # Calculate window dimensions and position
         window_width = 1200
         window_height = 700
@@ -150,6 +152,12 @@ class UIEngine:
         create_script_button_frame = ttk.Frame(self.master, borderwidth=0, relief=self.processing.get_relief(),
                                                style="background.TFrame", name="create_button_frame")
 
+        safe_mode_button = ttk.Checkbutton(create_script_button_frame, text="Safe Mode (dry run)",
+                                           variable=self.safe_mode)
+        safe_mode_button.pack(side=tk.LEFT, padx=5)
+        self.create_tooltip("The script only prints its commands. Nothing is run, copied or deleted.",
+                            safe_mode_button)
+
         check_script_button = ttk.Button(create_script_button_frame, text="Check For Errors",
                                          command=lambda: self.check_for_errors())
         check_script_button.pack(side=tk.LEFT, padx=5)
@@ -187,9 +195,12 @@ class UIEngine:
                 if error:
                     lines.append(f"REM {action.name}: {error}")
                 else:
-                    lines.extend(self._commands_of(action))
+                    commands = self._commands_of(action)
+                    lines.extend(self.processing.dry_run(commands)[1:] if self.safe_mode.get() else commands)
             except (tk.TclError, ValueError):  # e.g. a number field that is empty while being typed
                 lines.append(f"REM {action.name}: invalid value")
+        if self.safe_mode.get() and lines:
+            lines.insert(0, "@echo off")
         return lines
 
     @staticmethod
@@ -351,10 +362,13 @@ class UIEngine:
             try:
                 commands = []
                 for action in (frame.action for frame in self.frame_order):
-                    if not action.check_for_warnings():
+                    # A dry run changes nothing, so there is nothing to confirm
+                    if not self.safe_mode.get() and not action.check_for_warnings():
                         return
 
                     commands.extend(self._commands_of(action))
+                if self.safe_mode.get():
+                    commands = self.processing.dry_run(commands)
                 if not copy:
                     script_path = self.processing.save_script(commands)
                     messagebox.showinfo("Create Script", f"Script successfully created at '{script_path}'")

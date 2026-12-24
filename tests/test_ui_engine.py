@@ -90,6 +90,23 @@ class TestUIEngine(unittest.TestCase):
         self.ui_engine._refresh_preview()
         self.assertIn("example.com", self.ui_engine.preview.get("1.0", "end"))
 
+    def test_safe_mode_only_echoes_and_skips_warnings(self):
+        frame = self.new_frame("Delete Folder")
+        frame.action.destination_path.set("C:/x")
+        frame.action.recursive.set(True)
+        self.ui_engine.safe_mode.set(True)
+        expected = ["@echo off", 'echo [DRY RUN] rmdir /s "C:\\x"']
+        self.assertEqual(self.ui_engine.preview_lines(), expected)
+
+        with mock.patch.object(self.ui_engine.processing, "save_script", return_value="script.bat") as save:
+            self.ui_engine._create_script()
+        save.assert_called_once_with(expected)
+        self.messagebox.askokcancel.assert_not_called()
+
+    def test_dry_run_escapes_what_would_still_execute(self):
+        lines = self.ui_engine.processing.dry_run(['del "a" & del b "%TEMP%"'])
+        self.assertEqual(lines[1], 'echo [DRY RUN] del "a" ^& del b "%%TEMP%%"')
+
 
 if __name__ == "__main__":
     unittest.main()
